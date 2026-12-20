@@ -2,7 +2,7 @@
 
 ## In the release path
 
-This tool has one job on the [release path](https://codebyben.dev/path): Stop when review rejects required text. Foundry is the spec stage. Before it: Baton shows the task waiting on a person. After it: AgentScope shows the diverged write. That neighbor order matches the path stages and the offline command order. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
+This tool has one job on the [release path](https://codebyben.dev/path): Stop when review rejects required text. This sample is a spec conflict, not a second migration run. Command gates are unsandboxed. Foundry is the spec stage. Before it: Baton shows the task waiting on a person. After it: AgentScope shows the diverged write. That neighbor order matches the path stages and the offline command order. The samples are scripted. No live model was scored. The combined command is `node catalog/release-path.mjs` in the codebyben.dev repository.
 
 Foundry turns a markdown spec into a task graph, a patch, and a report. Start by inspecting a patch that meets the spec but fails review. From the repository root, use Node.js 22.6 or later to validate the example offline. No install or API key is needed.
 
