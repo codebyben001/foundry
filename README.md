@@ -31,9 +31,11 @@ This Foundry-specific example takes inspiration from the [Open Factory Spec](htt
 From a checkout of this repo:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run build
-pnpm foundry run examples/rejected/SPEC.md --provider mock
+rc=0
+pnpm foundry run examples/rejected/SPEC.md --provider mock || rc=$?
+test "$rc" -eq 1
 ```
 
 Scope of `mark-impl`: `src/marker.mjs`.
