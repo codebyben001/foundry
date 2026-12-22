@@ -60,8 +60,8 @@ export function renderHome(input: { runs: RunListItem[] | null; error: string | 
     body: `<main>
       <section class="hero">
         <p class="kicker">software factory</p>
-        <h1>A spec goes in. A verified patch comes out.</h1>
-        <p class="lede">Deterministic mock; the hosted demo does not run test commands or open a PR.</p>
+        <h1>Why can a patch meet the spec and still fail review?</h1>
+        <p class="lede">This demo uses a scripted reviewer. It does not run test commands or open a PR.</p>
         <div class="actions">
           <a class="button" href="/demo">Run a fixture</a>
           <a class="button ghost" href="/runs">Fixture runs</a>
@@ -78,7 +78,7 @@ export function renderHome(input: { runs: RunListItem[] | null; error: string | 
         </article>
         <article>
           <h2>Verify</h2>
-          <p>Scope and patch gates always run. The CLI can also run your test command. A reviewer model reads the diff.</p>
+          <p>Foundry checks the patch and its scope. The rejected fixture requires <code>FIXME(foundry)</code>. The mock reviewer rejects that marker. Foundry keeps the diff and stops.</p>
         </article>
       </section>
       <section>
@@ -103,7 +103,7 @@ export function renderDemo(errorCode: string | null): string {
     body: `<main class="narrow">
       <p class="kicker">demo</p>
       <h1>Published fixtures</h1>
-      <p class="lede">Deterministic mock; the hosted demo does not run test commands or open a PR. This form does not accept a spec. Pick a fixture. The public run list shows only these fixtures.</p>
+      <p class="lede">This demo uses a scripted reviewer. It does not run test commands or open a PR. Choose the greeting or rejected fixture. The form accepts only those two samples. The public list shows only their runs.</p>
       ${message ? `<p class="banner" role="alert">${escapeHtml(message)}</p>` : ''}
       ${PUBLIC_FIXTURES.map(
         (fixture) => `<section>
@@ -303,7 +303,7 @@ function layout(input: {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(input.title)}</title>
-  <meta name="description" content="Foundry turns a markdown feature spec into a task graph, agent work, and a verified patch.">
+  <meta name="description" content="Follow a sample spec through planning, a patch and a scripted review. See why review can stop the run.">
   ${input.robots ? `<meta name="robots" content="${escapeHtml(input.robots)}">` : ''}
   ${input.refresh ? '<meta http-equiv="refresh" content="2">' : ''}
   <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">

@@ -68,9 +68,24 @@ describe('pages', () => {
     expect(hostile).not.toContain('with the run link');
     expect(hostile).toContain('does not run test commands or open a PR');
     expect(hostile).toContain('rejected');
+    expect(hostile).toContain('Choose the greeting or rejected fixture.');
+    expect(hostile).toContain('The form accepts only those two samples.');
+    expect(hostile).toContain('The public list shows only their runs.');
     const home = renderHome({ runs: null, error: attack });
     expect(home).not.toContain('<script>alert');
     expect(home).toContain('does not run test commands or open a PR');
+    expect(home).toContain('Why can a patch meet the spec and still fail review?');
+    expect(home).toContain(
+      'This demo uses a scripted reviewer. It does not run test commands or open a PR.',
+    );
+    expect(home).toContain('Foundry checks the patch and its scope.');
+    expect(home).toContain('The rejected fixture requires <code>FIXME(foundry)</code>.');
+    expect(home).toContain(
+      'The mock reviewer rejects that marker. Foundry keeps the diff and stops.',
+    );
+    expect(home).toContain(
+      'Follow a sample spec through planning, a patch and a scripted review. See why review can stop the run.',
+    );
   });
 
   it('refreshes a live run and rejects a forged status attribute', () => {
@@ -86,6 +101,7 @@ describe('pages', () => {
   it('keeps the sample spec on the demo form', () => {
     expect(renderDemo(null)).toContain(SAMPLE_SPEC.slice(0, 20));
     expect(renderDemo(null)).toContain('FIXME(foundry)');
+    expect(renderDemo(null)).toContain('This demo uses a scripted reviewer.');
     expect(renderDemo(null)).not.toContain('<textarea');
   });
 });

@@ -94,7 +94,7 @@ gate review  passed
 
 A successful run also prints `next foundry pr --out <run-dir>`. `node --test` passed on the generated files. The run directory also contains `run.json`.
 
-The public host is [https://foundry.codebyben.dev](https://foundry.codebyben.dev). On 2026-12-19 that hostname returned HTTP 200. `GET /api/health` returned `{"ok":true,"provider":"mock"}`. The Cloudflare account lists `foundry.codebyben.dev` as a Workers custom domain for the `foundry` Worker. `workers.dev` stays disabled: the Worker subdomain is off, and a request to that hostname returned HTTP 404. Workers Builds publishes main. The last Worker upload was 2026-12-19. The hourly cleanup cron is documented as a comment in `wrangler.jsonc` and is not installed: the Worker has no cron schedules, and this Cloudflare account is already at the Workers Free limit of 5 cron triggers. The hosted demo stays mock-only: it does not run test commands or open a pull request. The public run list currently has no fixture runs. The catalog page is [https://codebyben.dev/foundry](https://codebyben.dev/foundry).
+The public host is [https://foundry.codebyben.dev](https://foundry.codebyben.dev). On 2026-12-19 that hostname returned HTTP 200. `GET /api/health` returned `{"ok":true,"provider":"mock"}`. The Cloudflare account lists `foundry.codebyben.dev` as a Workers custom domain for the `foundry` Worker. `workers.dev` stays disabled: the Worker subdomain is off, and a request to that hostname returned HTTP 404. Workers Builds publishes main. The last Worker upload was 2026-12-19. The hourly cleanup entry in `wrangler.jsonc` is a comment. Check the Worker's active triggers before relying on scheduled cleanup. The hosted demo stays mock-only: it does not run test commands or open a pull request. The public run list currently has no fixture runs. The catalog page is [https://codebyben.dev/foundry](https://codebyben.dev/foundry).
 
 ## Live providers and a real checkout
 
@@ -179,7 +179,7 @@ curl -sS -X POST https://foundry.codebyben.dev/api/admin/purge \
   --data @.wrangler/purge-ids.json
 ```
 
-If the token is unset, `POST /api/runs` and `POST /api/admin/purge` return 401. An hourly cron promotes fixture rows and deletes the rest, and erases those objects. Non-fixture rows are not retained.
+If the token is unset, `POST /api/runs` and `POST /api/admin/purge` return 401. Public lists show only fixture runs. The checked-in Worker configuration sets no cleanup schedule. Non-fixture data can remain in storage until cleanup succeeds.
 
 Workers Builds publishes main. A docs change does not deploy the Worker.
 
