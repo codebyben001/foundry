@@ -1,5 +1,22 @@
 const root = document.body;
 const runId = root?.dataset.runId;
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const id = button.getAttribute('data-copy');
+    const value = id ? (document.getElementById(id)?.textContent ?? '') : '';
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = value;
+      document.body.append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    button.textContent = 'Copied';
+  });
+}
 document.querySelector('meta[http-equiv="refresh"]')?.remove();
 if (root?.hasAttribute('data-poll') && runId) {
   const terminal = new Set(['succeeded', 'failed', 'cancelled']);

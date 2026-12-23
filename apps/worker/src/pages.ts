@@ -1,12 +1,18 @@
 import {
+  fixtureIdFor,
   layoutTasks,
   parseSpec,
   PUBLIC_FIXTURES,
+  REJECTED_SPEC,
   SAMPLE_SPEC,
   type RunState,
   type TaskState,
 } from '@foundry/core';
 import type { RunListItem } from './store.js';
+
+export const PLAN_REQUEST = 'Plan this spec and show me any conflicting requirements.';
+export const UNRESOLVED_QUESTION =
+  'Should the reviewer allow the required FIXME(foundry) marker, or should the spec drop it?';
 
 const STATUSES = new Set([
   'created',
@@ -61,12 +67,15 @@ export function renderHome(input: { runs: RunListItem[] | null; error: string | 
       <section class="hero">
         <p class="kicker">software factory</p>
         <h1>Why can a patch meet the spec and still fail review?</h1>
-        <p class="lede">This demo uses a scripted reviewer. It does not run test commands or open a PR.</p>
+        <p class="lede">This demo uses a scripted reviewer. It does not run test commands or open a PR. Choose the greeting or rejected fixture only.</p>
+        ${exhibitLabels()}
         <div class="actions">
           <a class="button" href="/demo">Run a fixture</a>
           <a class="button ghost" href="/runs">Fixture runs</a>
         </div>
       </section>
+      ${renderRejectedConflict()}
+      ${renderPlanAction()}
       <section class="grid">
         <article>
           <h2>Plan</h2>
@@ -104,6 +113,9 @@ export function renderDemo(errorCode: string | null): string {
       <p class="kicker">demo</p>
       <h1>Published fixtures</h1>
       <p class="lede">This demo uses a scripted reviewer. It does not run test commands or open a PR. Choose the greeting or rejected fixture. The form accepts only those two samples. The public list shows only their runs.</p>
+      ${exhibitLabels()}
+      ${renderRejectedConflict()}
+      ${renderPlanAction()}
       ${message ? `<p class="banner" role="alert">${escapeHtml(message)}</p>` : ''}
       ${PUBLIC_FIXTURES.map(
         (fixture) => `<section>
@@ -143,6 +155,7 @@ export function renderRuns(input: { runs: RunListItem[] | null; error: string | 
     body: `<main>
       <div class="section-head"><h1>Fixture runs</h1><a class="button" href="/demo">Run a fixture</a></div>
       <p class="lede">This list is the greeting and rejected fixtures only. Other specs are not stored on the public site.</p>
+      ${exhibitLabels()}
       ${body}
     </main>`,
   });
@@ -181,8 +194,9 @@ export function renderRun(state: RunState): string {
     .join('');
   const local =
     state.config.localCommands.length > 0
-      ? `<p class="note">These commands are recorded and were not executed here: ${escapeHtml(state.config.localCommands.join(' · '))}. Run the spec with the CLI to execute them.</p>`
-      : '';
+      ? `<p class="note">These commands are recorded and unexecuted: ${escapeHtml(state.config.localCommands.join(' · '))}.</p>`
+      : '<p class="note">Command gates unexecuted.</p>';
+  const rejected = fixtureIdFor(state.spec.raw) === 'rejected';
   return layout({
     title: `${state.spec.title} · Foundry`,
     robots: 'noindex',
@@ -194,6 +208,7 @@ export function renderRun(state: RunState): string {
         <h1>${escapeHtml(state.spec.title)}</h1>
         <p class="${statusClass(state.status)}" data-run-status>${escapeHtml(state.status)}</p>
       </div>
+      ${exhibitLabels()}
       <dl class="facts">
         <div><dt>Provider</dt><dd>${escapeHtml(state.providerId)}</dd></div>
         <div><dt>Mode</dt><dd>${escapeHtml(state.mode)}</dd></div>
@@ -202,6 +217,8 @@ export function renderRun(state: RunState): string {
       </dl>
       ${state.error ? `<p class="banner" data-run-error>${escapeHtml(state.error)}</p>` : '<p class="banner hidden" data-run-error></p>'}
       ${state.handoff ? `<p class="note">Handoff: ${escapeHtml(state.handoff.reason)}. A person needs to resolve this before another run.</p>` : ''}
+      ${rejected ? renderRejectedConflict() : ''}
+      ${rejected ? renderPlanAction() : ''}
       ${local}
       <section>
         <h2>Graph</h2>
@@ -250,6 +267,36 @@ export function renderUnavailable(
     title: 'Unavailable · Foundry',
     body: `<main class="narrow"><h1>Unavailable</h1><p class="lede">${escapeHtml(message)}</p></main>`,
   });
+}
+
+function exhibitLabels(): string {
+  return '<p class="note">Provider mock. Command gates unexecuted. Production undecided.</p>';
+}
+
+function renderRejectedConflict(): string {
+  const spec = parseSpec(REJECTED_SPEC);
+  const task = spec.tasks[0];
+  return `<section class="panel" data-conflict>
+        <h2>Rejected requirement</h2>
+        <dl class="facts">
+          <div><dt>Immutable requirement</dt><dd>The rejected example preserves <code>FIXME(foundry)</code>.</dd></div>
+          <div><dt>Review objection</dt><dd>request_changes: the patch contains <code>FIXME(foundry)</code>.</dd></div>
+          <div><dt>Affected task</dt><dd>${escapeHtml(task?.id ?? 'mark-impl')}</dd></div>
+          <div><dt>Unresolved question</dt><dd>${escapeHtml(UNRESOLVED_QUESTION)}</dd></div>
+        </dl>
+        <p class="note">The valid rejection keeps the marker. Review did not succeed.</p>
+      </section>`;
+}
+
+function renderPlanAction(): string {
+  return `<section>
+        <h2>Your own spec</h2>
+        <p>For a new task, use Plan on the <a href="https://codebyben.dev/plugin">verified site install page</a>. Custom specs stay with that local job.</p>
+        <p id="plan-request">${escapeHtml(PLAN_REQUEST)}</p>
+        <div class="actions">
+          <button class="button" type="button" data-copy="plan-request">Copy the Plan request</button>
+        </div>
+      </section>`;
 }
 
 function renderDag(tasks: readonly TaskState[]): string {
