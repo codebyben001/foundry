@@ -17,6 +17,9 @@ describe('public demo access', () => {
     expect(publicDemoSpec(`spec=${encodeURIComponent(SAMPLE_SPEC)}&note=secret`)).toBe(SAMPLE_SPEC);
     expect(publicDemoSpec('fixture=unknown')).toBeNull();
     expect(publicDemoSpec(`fixture=greeting&spec=${encodeURIComponent(REJECTED_SPEC)}`)).toBeNull();
+    expect(publicDemoSpec(`fixture=rejected&spec=${encodeURIComponent(SAMPLE_SPEC)}`)).toBeNull();
+    expect(publicDemoSpec(`spec=${encodeURIComponent(`${SAMPLE_SPEC}\n`)}`)).toBeNull();
+    expect(publicDemoSpec(`spec=${encodeURIComponent('# Custom\n\n## Tasks\n')}`)).toBeNull();
   });
 
   it('hides non-fixture runs unless the caller is authorized', () => {

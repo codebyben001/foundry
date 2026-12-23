@@ -1,8 +1,26 @@
-import { SAMPLE_SPEC, type RunState } from '@foundry/core';
+import { readFileSync } from 'node:fs';
+import { REJECTED_SPEC, SAMPLE_SPEC, type RunState } from '@foundry/core';
 import { describe, expect, it } from 'vitest';
 import { clientHash, parseSpecBody, readLimited } from '../src/http.js';
-import { demoErrorMessage, renderDemo, renderHome, renderRun } from '../src/pages.js';
+import {
+  demoErrorMessage,
+  PLAN_REQUEST,
+  renderDemo,
+  renderHome,
+  renderRun,
+  UNRESOLVED_QUESTION,
+} from '../src/pages.js';
 import { fitState } from '../src/store.js';
+
+const rejectedExample = new URL('../../../examples/rejected/', import.meta.url);
+const rejectedSpecFile = readFileSync(new URL('SPEC.md', rejectedExample), 'utf8');
+const rejectedWorkflow = JSON.parse(
+  readFileSync(new URL('workflow.json', rejectedExample), 'utf8'),
+) as {
+  handoff: { task: string };
+  review: { verdict: string; reason: string };
+  runStatus: string;
+};
 
 const attack = '<script>alert(1)</script><img src=x onerror=alert(1)>';
 
@@ -71,12 +89,13 @@ describe('pages', () => {
     expect(hostile).toContain('Choose the greeting or rejected fixture.');
     expect(hostile).toContain('The form accepts only those two samples.');
     expect(hostile).toContain('The public list shows only their runs.');
+    expect(hostile).not.toContain('<select');
     const home = renderHome({ runs: null, error: attack });
     expect(home).not.toContain('<script>alert');
     expect(home).toContain('does not run test commands or open a PR');
     expect(home).toContain('Why can a patch meet the spec and still fail review?');
     expect(home).toContain(
-      'This demo uses a scripted reviewer. It does not run test commands or open a PR.',
+      'This demo uses a scripted reviewer. It does not run test commands or open a PR. Choose the greeting or rejected fixture only.',
     );
     expect(home).toContain('Foundry checks the patch and its scope.');
     expect(home).toContain('The rejected fixture requires <code>FIXME(foundry)</code>.');
@@ -86,6 +105,9 @@ describe('pages', () => {
     expect(home).toContain(
       'Follow a sample spec through planning, a patch and a scripted review. See why review can stop the run.',
     );
+    expectConflictTogether(home);
+    expect(home).not.toContain('<textarea');
+    expect(home).not.toContain('<select');
   });
 
   it('refreshes a live run and rejects a forged status attribute', () => {
@@ -103,8 +125,80 @@ describe('pages', () => {
     expect(renderDemo(null)).toContain('FIXME(foundry)');
     expect(renderDemo(null)).toContain('This demo uses a scripted reviewer.');
     expect(renderDemo(null)).not.toContain('<textarea');
+    expect(renderDemo(null)).not.toContain('<select');
+    expectConflictTogether(renderDemo(null));
+  });
+
+  it('shows the rejected contradiction from the example files', () => {
+    expect(rejectedSpecFile).toContain('FIXME(foundry)');
+    expect(REJECTED_SPEC).toBe(rejectedSpecFile);
+    expect(rejectedWorkflow.handoff.task).toBe('mark-impl');
+    expect(rejectedWorkflow.review.verdict).toBe('request_changes');
+    expect(rejectedWorkflow.review.reason).toBe('FIXME(foundry)');
+    expect(rejectedWorkflow.runStatus).toBe('failed');
+    const page = renderRun(rejectedState());
+    expectConflictTogether(page);
+    expect(page).toContain('FIXME(foundry)');
+    expect(page).toContain('failed');
+    expect(page).toContain('Review did not succeed.');
+    expect(page).toContain('data-run-status');
+    expect(page).not.toContain('Run the spec with the CLI');
+    expect(page).not.toContain('<textarea');
+    expect(page).not.toContain('<select');
   });
 });
+
+function expectConflictTogether(page: string): void {
+  const start = page.indexOf('data-conflict');
+  expect(start).toBeGreaterThan(-1);
+  const block = page.slice(start, page.indexOf('</section>', start));
+  expect(block).toContain('Immutable requirement');
+  expect(block).toContain('FIXME(foundry)');
+  expect(block).toContain('Review objection');
+  expect(block).toContain(rejectedWorkflow.review.verdict);
+  expect(block).toContain(rejectedWorkflow.review.reason);
+  expect(block).toContain('Affected task');
+  expect(block).toContain(rejectedWorkflow.handoff.task);
+  expect(block).toContain('Unresolved question');
+  expect(block).toContain(UNRESOLVED_QUESTION);
+  expect(page).toContain('Provider mock. Command gates unexecuted. Production undecided.');
+  expect(page).toContain(PLAN_REQUEST);
+  expect(page).toContain('id="plan-request"');
+  expect(page).toContain('https://codebyben.dev/plugin');
+}
+
+function rejectedState(): RunState {
+  const base = state();
+  return {
+    ...base,
+    status: 'failed',
+    spec: {
+      ...base.spec,
+      title: 'Incomplete marker',
+      raw: REJECTED_SPEC,
+      tasks: [],
+    },
+    tasks: [
+      {
+        id: 'mark-impl',
+        title: 'Write the marker',
+        dependsOn: [],
+        scope: ['src/marker.mjs'],
+        acceptance: 'return "FIXME(foundry) {note}"',
+        status: 'succeeded',
+      },
+    ],
+    patch: '+  return "FIXME(foundry) " + note;',
+    report: 'failed',
+    error: 'gate review failed',
+    handoff: {
+      owner: 'spec_owner',
+      stop: 'human_review',
+      reason: 'review rejected FIXME(foundry), which the spec still requires',
+    },
+    config: { ...base.config, localCommands: [] },
+  };
+}
 
 describe('http and storage', () => {
   it('accepts only a spec field', () => {

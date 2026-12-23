@@ -27,7 +27,12 @@ export default tseslint.config(
   {
     files: ['apps/worker/public/**/*.js'],
     languageOptions: {
-      globals: { document: 'readonly', window: 'readonly', fetch: 'readonly' },
+      globals: {
+        document: 'readonly',
+        window: 'readonly',
+        fetch: 'readonly',
+        navigator: 'readonly',
+      },
     },
   },
   {
