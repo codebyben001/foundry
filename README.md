@@ -10,7 +10,7 @@ Plan this spec and show me any conflicting requirements.
 
 The skill never starts this repository, uploads your work here, or requires this checkout. Skills deliver instructions and bundled static resources. They do not install a CLI, provision a Worker or run a checkout.
 
-Public marketplace commands still install v1 until a separately approved release. Do not treat v2 as live. Source for this exhibit remains at [codebyben001/foundry](https://github.com/codebyben001/foundry).
+New installs use CodeByBen 2.0.0. Start a fresh session and check that one CodeByBen skill is enabled. If you see an older copy, save your edits before disabling it. Source for this exhibit remains at [codebyben001/foundry](https://github.com/codebyben001/foundry).
 
 The hosted exhibit at [https://foundry.codebyben.dev](https://foundry.codebyben.dev) lets a visitor choose the greeting or rejected fixture only. It shows the immutable requirement, review objection, affected task and unresolved question together. The rejected example preserves `FIXME(foundry)`. Provider mock. Command gates unexecuted. Production undecided. Custom specs belong to the local Plan job.
 
