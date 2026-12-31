@@ -138,8 +138,7 @@ async function home(env: Env): Promise<string> {
     );
     return renderHome({
       runs: null,
-      error:
-        'Run history is unavailable. Apply migrations/0002_fixture.sql, then run scripts/purge-non-fixture.sh.',
+      error: 'Run history is temporarily unavailable. Please try again later.',
     });
   }
 }
@@ -153,8 +152,7 @@ async function runsPage(env: Env): Promise<string> {
     );
     return renderRuns({
       runs: null,
-      error:
-        'Run history is unavailable. Apply migrations/0002_fixture.sql, then run scripts/purge-non-fixture.sh.',
+      error: 'Run history is temporarily unavailable. Please try again later.',
     });
   }
 }

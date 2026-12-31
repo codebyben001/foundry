@@ -141,26 +141,13 @@ A custom provider is an OpenAI-compatible or Anthropic endpoint in `foundry.conf
 
 Local `pnpm dev` uses the D1 database id in `wrangler.jsonc` and applies `migrations/`.
 
-`migrations/0002_fixture.sql` adds `runs.fixture`. Public lists only read `fixture = 1`. After you apply it, delete the rows that were stored while the demo form accepted free-form specs:
+`migrations/0002_fixture.sql` adds `runs.fixture`. Public lists only read `fixture = 1`. Historical non-fixture data can remain in D1 and Durable Objects until an explicitly authorized cleanup succeeds. Applying a remote migration or running `scripts/purge-non-fixture.sh` / `POST /api/admin/purge` is not part of setup, testing, or a documentation release. These are separate maintainer operations requiring provider identity, migration ledger and data-retention review. The repository purge script is local-only: `bash scripts/purge-non-fixture.sh --local` previews local D1 changes and `--local --yes` applies them to local D1. Remote mode is refused before reading anything. A local apply with changes writes new, exclusive files in `.wrangler/purge-local-<run>/`; `purge-local-ids.json` contains local-only IDs, not production cleanup input. The local command explicitly uses this checkout’s `wrangler.jsonc` and existing default persistence root `.wrangler/state`; only D1 path metadata under `state/v3/d1` is checked. Linked config, output and D1 storage paths, nonregular files, and observed directory changes are refused. This is not a sandbox against hostile concurrent filesystem changes; use an isolated checkout. If the access token is unset, `POST /api/runs` and `POST /api/admin/purge` return 401. The checked-in Worker configuration sets no cleanup schedule.
 
-```bash
-pnpm exec wrangler d1 migrations apply foundry --remote
-bash scripts/purge-non-fixture.sh --remote --yes
-```
+### Production release gate
 
-The script keeps rows whose stored spec is the greeting fixture or the rejected fixture, deletes every other row, and writes `.wrangler/purge-ids.json`. That file is the body for erasing the matching Durable Objects after this revision is deployed:
+Run `pnpm release:preflight` from a checkout for an offline comparison of the exact reviewed Worker configuration, migration files and dependency lock. The historical `scripts/setup-cloudflare.sh` entry point now runs only that check. It never creates a D1 database, writes its id, or applies migrations. `pnpm deploy` intentionally stops even after a successful check; local development remains available through `pnpm dev` or the explicit `pnpm db:migrate:local`.
 
-```bash
-pnpm exec wrangler secret put FOUNDRY_ACCESS_TOKEN
-curl -sS -X POST https://foundry.codebyben.dev/api/admin/purge \
-  -H "authorization: Bearer $FOUNDRY_ACCESS_TOKEN" \
-  -H "content-type: application/json" \
-  --data @.wrangler/purge-ids.json
-```
-
-If the token is unset, `POST /api/runs` and `POST /api/admin/purge` return 401. Public lists show only fixture runs. The checked-in Worker configuration sets no cleanup schedule. Non-fixture data can remain in storage until cleanup succeeds.
-
-Workers Builds publishes main. A docs change does not deploy the Worker.
+The check does not contact Cloudflare, prove the database exists, or verify its remote migration ledger. Workers Builds publishes main; do not assume a documentation-only change skips deployment. The external production trigger must skip documentation-only releases and use a separately reviewed, pinned command before any production merge. Direct Wrangler commands bypass this repository check. Verify the existing account, Worker, route, D1 database and Durable Object migration identities, the remote ledger, and owner authorization separately. Configuration, dependency or migration changes require a separate release review rather than updating the baseline to make CI green.
 
 The checked-in Worker route is `foundry.codebyben.dev` with `custom_domain: true`, and `workers_dev` is false in `wrangler.jsonc`. The Worker on the account has `workers.dev` disabled. On 2026-12-19 `foundry.codebyben.dev` was listed among the account's Workers custom domains and returned HTTP 200.
 

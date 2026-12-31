@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "dev": "pnpm build && wrangler d1 migrations apply foundry --local && wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply foundry --local",
-    "deploy": "pnpm build && wrangler deploy",
+    "release:preflight": "node scripts/release-preflight.mjs",
+    "deploy": "node scripts/release-preflight.mjs --refuse-deploy",
     "foundry": "node packages/cli/dist/cli.js"
   },
   "pnpm": {
