@@ -18,7 +18,7 @@ pnpm run format:check
 - `packages/core` — the engine. Keep it free of network, disk, and Worker APIs. New behavior needs a test that would fail if the behavior were faked.
 - `packages/cli` — arguments, the disk workspace, and process spawning.
 - `apps/worker` — the UI, the run actor, and the rate limiter.
-- `migrations` — D1 SQL. Don't edit a migration that has been applied; add the next one. `0002_fixture.sql` marks which rows the public site may list. `scripts/purge-non-fixture.sh` deletes the rest from D1 `foundry`.
+- `migrations` — D1 SQL. Don't edit a migration that has been applied; add the next one. `0002_fixture.sql` marks which rows the public site may list. `scripts/purge-non-fixture.sh --local` previews local D1 cleanup; adding `--yes` applies it to local D1 only. Remote cleanup requires separate review.
 - `examples/greeting` — the success fixture. It must match `SAMPLE_SPEC` in `packages/core/src/demo.ts`.
 - `examples/rejected` — the handoff fixture. It must match `REJECTED_SPEC` in `packages/core/src/demo.ts`.
 - `examples/counter` — a live-provider checkout. Seed it with `--base examples/counter`.
@@ -36,7 +36,7 @@ After a change to `wrangler.jsonc`, regenerate and commit the types:
 pnpm exec wrangler types apps/worker/worker-configuration.d.ts
 ```
 
-Do not hand-write `Env`. Do not commit a guessed `database_id`. Use `scripts/setup-cloudflare.sh` when you have an account.
+Do not hand-write `Env` or commit a guessed `database_id`. `scripts/setup-cloudflare.sh` is now an offline release-input check, not a provisioning or migration command. The preflight baseline changes only in a separately reviewed release; a documentation change must not update it.
 
 ## Pull requests
 

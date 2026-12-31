@@ -154,7 +154,7 @@ export function renderRuns(input: { runs: RunListItem[] | null; error: string | 
     robots: 'noindex',
     body: `<main>
       <div class="section-head"><h1>Fixture runs</h1><a class="button" href="/demo">Run a fixture</a></div>
-      <p class="lede">This list is the greeting and rejected fixtures only. Other specs are not stored on the public site.</p>
+      <p class="lede">Only published fixture runs appear in this list.</p>
       ${exhibitLabels()}
       ${body}
     </main>`,
