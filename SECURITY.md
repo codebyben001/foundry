@@ -25,7 +25,7 @@ Report a vulnerability privately through [GitHub security advisories](https://gi
 The CLI runs on your machine, as you.
 
 - Command gates are unsandboxed. They are a bare executable plus arguments, `shell: false`, with a timeout. They are still your process: `node --test` can run whatever the generated tests import. Review a spec before you run it with a live provider, the same way you would review a script.
-- `--base` reads files under that directory that match task scopes, skipping symlinks, dotfiles, `node_modules`, and files over 64KB. Don't point it at a directory you would not want copied into the run.
+- `--base` reads files under that directory that match task scopes, skipping symlinks (including linked scope ancestors), dotfiles, `node_modules`, and files over 64KB. These checks are best-effort, not a sandbox against concurrent changes to the base. Don't point it at a directory you would not want copied into the run.
 - Writes use `O_NOFOLLOW` and refuse symlink parents. This is best-effort against a workspace that already contains links. The default output directory is a fresh `.foundry/runs/<id>/workspace`.
 - Provider base URLs must be `https` except loopback `http` for OpenAI-compatible local servers. Private, link-local, and metadata addresses are rejected. The check is on the URL, not on DNS resolution, so a name that resolves to a private address after the check is a remaining gap. Prefer the default hosts.
 - Logs and command output pass through a redactor for common key prefixes and `Authorization` headers. Don't rely on it as the only control. The `--json` summary does not print the API key.
