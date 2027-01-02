@@ -116,33 +116,66 @@ export async function readBaseFiles(
       continue;
     }
     const start = path.join(root, ...pattern.prefix.split('/'));
-    const startStat = await lstat(start).catch((error: unknown) => {
-      if (isEnoent(error)) return null;
-      throw error;
-    });
-    if (!startStat || startStat.isSymbolicLink() || !startStat.isDirectory()) continue;
-    await walk(root, start, 0, async (rel, abs) => {
+    const startStat = await statBasePath(root, pattern.prefix);
+    if (!startStat?.isDirectory()) continue;
+    await walk(root, start, 0, async (rel) => {
       if (found.size >= 40 || !pathMatchesScope(rel, scope)) return;
-      const content = await readExact(root, rel, abs);
+      const content = await readExact(root, rel);
       if (content !== null) found.set(rel, content);
     });
   }
   return found;
 }
 
-async function readExact(
-  root: string,
-  rel: string,
-  abs = path.resolve(root, ...rel.split('/')),
-): Promise<string | null> {
+// A scope can name a file or a tree prefix directly, bypassing walk's entry filter.
+// Check each component below the explicitly selected base, not only the leaf.
+async function statBasePath(root: string, rel: string) {
+  const parts = rel.split('/');
+  if (parts.some((part) => part.startsWith('.') || part.toLowerCase() === 'node_modules')) {
+    return null;
+  }
+  let current = path.resolve(root);
+  try {
+    let stat = await lstat(current);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) return null;
+    for (const [index, part] of parts.entries()) {
+      current = path.join(current, part);
+      stat = await lstat(current);
+      if (stat.isSymbolicLink() || (index !== parts.length - 1 && !stat.isDirectory())) {
+        return null;
+      }
+    }
+    return stat;
+  } catch (error) {
+    if (isEnoent(error) || isCode(error, 'ENOTDIR') || isCode(error, 'ELOOP')) return null;
+    throw error;
+  }
+}
+
+async function readExact(root: string, rel: string): Promise<string | null> {
+  const abs = path.resolve(root, ...rel.split('/'));
   const relative = path.relative(root, abs);
   if (relative.startsWith('..') || path.isAbsolute(relative)) return null;
   try {
-    const stat = await lstat(abs);
-    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > LIMITS.fileBytes) return null;
-    return await readFile(abs, 'utf8');
+    const stat = await statBasePath(root, rel);
+    if (!stat?.isFile() || stat.size > LIMITS.fileBytes) return null;
+    const handle = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW);
+    try {
+      const opened = await handle.stat();
+      if (
+        !opened.isFile() ||
+        opened.size > LIMITS.fileBytes ||
+        opened.dev !== stat.dev ||
+        opened.ino !== stat.ino
+      ) {
+        return null;
+      }
+      return await handle.readFile('utf8');
+    } finally {
+      await handle.close();
+    }
   } catch (error) {
-    if (isEnoent(error)) return null;
+    if (isEnoent(error) || isCode(error, 'ENOTDIR') || isCode(error, 'ELOOP')) return null;
     throw error;
   }
 }
